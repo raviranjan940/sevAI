@@ -112,8 +112,11 @@ export default function AppsPage() {
           <p>
             {status.google && status.slack
               ? 'Connect your real Google and Slack accounts, or try everything first with the private sample workspace.'
-              : `${[status.google ? 'Google' : null, status.slack ? 'Slack' : null].filter(Boolean).join(' and ') || 'No real sign-in'} is ready on this server. ` +
-                `Apps without it connect a private sample workspace (mail, events, files, tasks and channels) so you can still try everything.`}
+              : [
+                  status.google ? 'Google accounts can be connected.' : 'Connecting Google accounts (Mail, Calendar, Drive, Docs, Tasks) is not set up on this server yet: it needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.',
+                  status.slack ? 'Slack can be connected.' : 'Connecting Slack is not set up yet: it needs SLACK_CLIENT_ID and SLACK_CLIENT_SECRET.',
+                  'Until then those apps use a private sample workspace. This is separate from your sevAi login, which is working.',
+                ].join(' ')}
           </p>
         </div>
       )}
