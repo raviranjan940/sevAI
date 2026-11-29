@@ -148,7 +148,7 @@ export default function ChatPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, toast, refreshApprovals } = useApp();
-  const { refreshConversations } = useLayout();
+  const { refreshConversations, conversations } = useLayout();
   const [messages, setMessages] = useState<Message[]>([]);
   const [title, setTitle] = useState('');
   const [input, setInput] = useState('');
@@ -291,12 +291,14 @@ export default function ChatPage() {
   }
 
   const empty = messages.length === 0 && !draft;
+  // The sidebar list has the latest name, so a rename shows here at once.
+  const shownTitle = conversations.find((c) => c.id === id)?.title ?? title;
 
   return (
     <div className="chat">
-      {title && !empty && (
+      {shownTitle && !empty && (
         <div className="chat-title">
-          <span>{title}</span>
+          <span>{shownTitle}</span>
           <button
             className="btn btn-ghost btn-icon"
             title="Delete chat"

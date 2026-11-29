@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
+import { RecentChat } from '@/components/RecentChat';
 import { useApp } from '@/context/AppContext';
 import { api } from '@/lib/api';
 import type { Conversation } from '@/lib/types';
@@ -87,9 +88,7 @@ export function AppLayout() {
           <p className="recent-title">Recent chats</p>
           {conversations.length === 0 && <p className="muted recent-empty">Your chats will show up here.</p>}
           {conversations.slice(0, 30).map((c) => (
-            <NavLink key={c.id} to={`/app/c/${c.id}`} className={({ isActive }) => `recent-link${isActive ? ' is-active' : ''}`} title={c.title}>
-              {c.title}
-            </NavLink>
+            <RecentChat key={c.id} convo={c} onChanged={refreshConversations} />
           ))}
         </div>
 
