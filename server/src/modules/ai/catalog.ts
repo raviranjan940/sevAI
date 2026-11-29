@@ -22,9 +22,33 @@ export const LITE_ID = 'sevai-lite';
 
 export const hostedReady = () => Boolean(env.hosted.apiKey);
 
+/** Free-tier models sevAi knows how to describe, for when the server points at Google or Groq. */
+const KNOWN: HostedModel[] = [
+  { id: 'gemini-flash-latest', label: 'Gemini Flash', context: '1M', tools: true, images: true, blurb: "Google's fast model. Free tier." },
+  { id: 'gemini-flash-lite-latest', label: 'Gemini Flash Lite', context: '1M', tools: true, images: true, blurb: 'Lighter and less busy. Free tier.' },
+  { id: 'gemini-pro-latest', label: 'Gemini Pro', context: '1M', tools: true, images: true, blurb: "Google's strongest model. Small free allowance." },
+  { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', context: '128k', tools: true, images: false, blurb: 'Open model on Groq. Very fast, free tier.' },
+  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', context: '128k', tools: true, images: false, blurb: "OpenAI's open model on Groq. Free tier." },
+];
+
+/**
+ * SEVAI_MODELS picks the models offered, each as `id` or `id:Label:context`
+ * (e.g. "gemini-flash-latest,gemini-flash-lite-latest"). Without it, the OpenAI catalog is offered.
+ */
 export function hostedModels(): (HostedModel & { available: boolean })[] {
-  const allow = env.hosted.models;
-  return CATALOG.filter((m) => !allow || allow.includes(m.id)).map((m) => ({ ...m, available: hostedReady() }));
+  const list = env.hosted.models;
+  const models = !list
+    ? CATALOG
+    : list.map((entry) => {
+        const [id, label, context] = entry.split(':').map((s) => s.trim());
+        const known = [...CATALOG, ...KNOWN].find((m) => m.id === id);
+        return {
+          ...(known ?? { id, label: id, context: '—', tools: true, images: false, blurb: 'Hosted by sevAi.' }),
+          ...(label ? { label } : {}),
+          ...(context ? { context } : {}),
+        };
+      });
+  return models.map((m) => ({ ...m, available: hostedReady() }));
 }
 
 export const isHostedModel = (id: string) => hostedModels().some((m) => m.id === id);
