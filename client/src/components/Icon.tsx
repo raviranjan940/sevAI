@@ -28,7 +28,8 @@ const paths: Record<string, string> = {
   logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
   tool: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5Z',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6',
-  edit: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
+  sidebar: 'M4 5h16v14H4zM9.5 5v14M6.5 9h1M6.5 12h1',
+  edit:'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
 };
 
 export type IconName = keyof typeof paths;

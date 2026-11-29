@@ -44,8 +44,12 @@ export function AppLayout() {
 
   useEffect(() => setOpen(false), [loc.pathname]);
 
+  // Desktop only: shrink the sidebar to an icon rail. Remembered between visits.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sevai-sidebar') === 'collapsed');
+  useEffect(() => localStorage.setItem('sevai-sidebar', collapsed ? 'collapsed' : 'open'), [collapsed]);
+
   return (
-    <div className={`shell${open ? ' is-open' : ''}`}>
+    <div className={`shell${open ? ' is-open' : ''}${collapsed ? ' is-collapsed' : ''}`}>
       <header className="topbar">
         <button className="btn btn-ghost btn-icon" onClick={() => setOpen(true)} aria-label="Open menu">
           <Icon name="menu" />
@@ -62,7 +66,16 @@ export function AppLayout() {
 
       <aside className="sidebar">
         <div className="sidebar-head">
-          <Link to="/app" aria-label="sevAi home">
+          <button
+            className="btn btn-ghost btn-icon sidebar-toggle"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <Icon name="sidebar" size={20} />
+          </button>
+          <Link to="/app" aria-label="sevAi home" className="sidebar-logo">
             <Logo size={30} />
           </Link>
           <button className="btn btn-ghost btn-icon sidebar-close" onClick={() => setOpen(false)} aria-label="Close menu">
@@ -70,15 +83,22 @@ export function AppLayout() {
           </button>
         </div>
 
-        <button className="btn btn-ink new-chat" onClick={() => navigate('/app')}>
-          <Icon name="plus" size={18} /> New chat
+        <button className="btn btn-ink new-chat" onClick={() => navigate('/app')} title={collapsed ? 'New chat' : undefined} aria-label="New chat">
+          <Icon name="plus" size={18} /> <span className="nav-label">New chat</span>
         </button>
 
         <nav className="nav">
           {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              title={collapsed ? n.label : undefined}
+              aria-label={n.label}
+              className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}
+            >
               <Icon name={n.icon} size={19} />
-              <span>{n.label}</span>
+              <span className="nav-label">{n.label}</span>
               {n.to === '/app/approvals' && pendingApprovals > 0 && <span className="nav-count">{pendingApprovals}</span>}
             </NavLink>
           ))}
@@ -104,7 +124,9 @@ export function AppLayout() {
         )}
 
         <div className="me">
-          <div className="avatar">{user?.name.slice(0, 1).toUpperCase()}</div>
+          <div className="avatar" title={collapsed ? `${user?.name} · ${user?.email}` : undefined}>
+            {user?.name.slice(0, 1).toUpperCase()}
+          </div>
           <div className="me-text">
             <strong>{user?.name}</strong>
             <small className="muted">{user?.email}</small>
