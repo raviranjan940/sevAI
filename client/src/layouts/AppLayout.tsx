@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Icon, type IconName } from '@/components/Icon';
+import { Logo } from '@/components/Logo';
+import { useApp } from '@/context/AppContext';
+import { api } from '@/lib/api';
+import type { Conversation } from '@/lib/types';
+
+interface LayoutCtx {
+  conversations: Conversation[];
+  refreshConversations: () => Promise<void>;
+  usage: { used: number; limit: number } | null;
+}
+
+export const useLayout = () => useOutletContext<LayoutCtx>();
+
+const nav: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/app', label: 'Chat', icon: 'chat', end: true },
+  { to: '/app/apps', label: 'Apps', icon: 'apps' },
+  { to: '/app/connect', label: 'Use in your AI tools', icon: 'key' },
+  { to: '/app/memory', label: 'Memory & skills', icon: 'memory' },
+  { to: '/app/approvals', label: 'Approvals', icon: 'shield' },
+  { to: '/app/settings', label: 'Settings', icon: 'settings' },
+];
+
+export function AppLayout() {
+  const { user, signOut, theme, toggleTheme, pendingApprovals } = useApp();
+  const [open, setOpen] = useState(false);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [usage, setUsage] = useState<LayoutCtx['usage']>(null);
+  const navigate = useNavigate();
+  const loc = useLocation();
+
+  const refreshConversations = useCallback(async () => {
+    const r = await api.get<{ conversations: Conversation[]; usage: LayoutCtx['usage'] }>('/api/chat/conversations');
+    setConversations(r.conversations);
+    setUsage(r.usage);
+  }, []);
+
+  useEffect(() => {
+    refreshConversations().catch(() => undefined);
+  }, [refreshConversations]);
+
+  useEffect(() => setOpen(false), [loc.pathname]);
+
+  return (
+    <div className={`shell${open ? ' is-open' : ''}`}>
+      <header className="topbar">
+        <button className="btn btn-ghost btn-icon" onClick={() => setOpen(true)} aria-label="Open menu">
+          <Icon name="menu" />
+        </button>
+        <Link to="/app" className="topbar-logo">
+          <Logo size={28} />
+        </Link>
+        <button className="btn btn-ghost btn-icon" onClick={() => navigate('/app')} aria-label="New chat">
+          <Icon name="plus" />
+        </button>
+      </header>
+
+      <div className="scrim" onClick={() => setOpen(false)} />
+
+      <aside className="sidebar">
+        <div className="sidebar-head">
+          <Link to="/app" aria-label="sevAi home">
+            <Logo size={30} />
+          </Link>
+          <button className="btn btn-ghost btn-icon sidebar-close" onClick={() => setOpen(false)} aria-label="Close menu">
+            <Icon name="close" />
+          </button>
+        </div>
+
+        <button className="btn btn-ink new-chat" onClick={() => navigate('/app')}>
+          <Icon name="plus" size={18} /> New chat
+        </button>
+
+        <nav className="nav">
+          {nav.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
+              <Icon name={n.icon} size={19} />
+              <span>{n.label}</span>
+              {n.to === '/app/approvals' && pendingApprovals > 0 && <span className="nav-count">{pendingApprovals}</span>}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="recent">
+          <p className="recent-title">Recent chats</p>
+          {conversations.length === 0 && <p className="muted recent-empty">Your chats will show up here.</p>}
+          {conversations.slice(0, 30).map((c) => (
+            <NavLink key={c.id} to={`/app/c/${c.id}`} className={({ isActive }) => `recent-link${isActive ? ' is-active' : ''}`} title={c.title}>
+              {c.title}
+            </NavLink>
+          ))}
+        </div>
+
+        {usage && (
+          <div className="usage" title="Messages on the built-in model today">
+            <div className="usage-bar">
+              <span style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} />
+            </div>
+            <small className="muted">
+              {usage.used}/{usage.limit} free messages today
+            </small>
+          </div>
+        )}
+
+        <div className="me">
+          <div className="avatar">{user?.name.slice(0, 1).toUpperCase()}</div>
+          <div className="me-text">
+            <strong>{user?.name}</strong>
+            <small className="muted">{user?.email}</small>
+          </div>
+          <button className="btn btn-ghost btn-icon" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme">
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+          </button>
+          <button
+            className="btn btn-ghost btn-icon"
+            onClick={async () => {
+              await signOut();
+              navigate('/');
+            }}
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <Icon name="logout" size={18} />
+          </button>
+        </div>
+      </aside>
+
+      <main className="main">
+        <Outlet context={{ conversations, refreshConversations, usage } satisfies LayoutCtx} />
+      </main>
+    </div>
+  );
+}

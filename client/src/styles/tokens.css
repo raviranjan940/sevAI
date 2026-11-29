@@ -1,0 +1,89 @@
+/* sevAi design tokens.
+   Lagoon teal (calm, trustworthy) + Sindoor coral (warmth, the lamp's flame) on warm paper. */
+:root {
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+
+  --lagoon-50: #e8f7f4;
+  --lagoon-100: #c9ede7;
+  --lagoon-300: #5fcfbf;
+  --lagoon-500: #14a394;
+  --lagoon-600: #0f8b7e;
+  --lagoon-700: #0b6b63;
+  --lagoon-900: #073f3b;
+
+  --sindoor-100: #ffe3df;
+  --sindoor-300: #ff9b8f;
+  --sindoor-500: #ff5a4e;
+  --sindoor-600: #e8413a;
+
+  --peach: #ffb38a;
+  --lilac: #a598ff;
+
+  --paper: #fbf8f3;
+  --paper-2: #f4efe6;
+  --card: #ffffff;
+  --ink: #1a1633;
+  --ink-2: #4a4666;
+  --ink-3: #7b7795;
+  --line: #e8e1d5;
+  --line-strong: #d6cdbd;
+
+  --bg: var(--paper);
+  --bg-2: var(--paper-2);
+  --surface: var(--card);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --primary: var(--lagoon-600);
+  --primary-ink: #ffffff;
+  --primary-soft: var(--lagoon-50);
+  --accent: var(--sindoor-500);
+  --accent-soft: var(--sindoor-100);
+  --success: #188a5b;
+  --danger: #d43b3b;
+  --warning: #b86e00;
+
+  --flame: linear-gradient(160deg, var(--peach), var(--sindoor-500));
+  --lagoon: linear-gradient(140deg, var(--lagoon-500), var(--lagoon-700));
+  --aurora: radial-gradient(60% 60% at 20% 20%, rgba(20, 163, 148, 0.22), transparent 70%),
+    radial-gradient(50% 50% at 85% 10%, rgba(255, 90, 78, 0.18), transparent 70%),
+    radial-gradient(50% 60% at 60% 90%, rgba(165, 152, 255, 0.18), transparent 70%);
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(26, 22, 51, 0.06), 0 1px 1px rgba(26, 22, 51, 0.04);
+  --shadow-md: 0 8px 24px -10px rgba(26, 22, 51, 0.18), 0 2px 6px rgba(26, 22, 51, 0.05);
+  --shadow-lift: 6px 6px 0 0 var(--ink);
+  --ring: 0 0 0 3px rgba(20, 163, 148, 0.35);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sidebar-w: 272px;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #120f24;
+  --bg-2: #1a1631;
+  --surface: #1f1a3a;
+  --text: #f3f0ff;
+  --text-2: #c3bedb;
+  --text-3: #8f8aab;
+  --border: #2e2850;
+  --border-strong: #3d3666;
+  --primary: var(--lagoon-500);
+  --primary-ink: #04201d;
+  --primary-soft: rgba(20, 163, 148, 0.14);
+  --accent-soft: rgba(255, 90, 78, 0.16);
+  --shadow-md: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 6px 6px 0 0 var(--lagoon-500);
+  color-scheme: dark;
+}
