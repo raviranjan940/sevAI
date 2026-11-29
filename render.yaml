@@ -1,0 +1,42 @@
+# Render Blueprint: one free web service runs the API and serves the built web app.
+# Data lives in Postgres (DATABASE_URL, e.g. a free Neon database).
+services:
+  - type: web
+    name: sevai
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: SEVAI_SECRET
+        generateValue: true
+      - key: DAILY_LITE_LIMIT
+        value: "60"
+      # Fill these in on the Render dashboard (sync: false = asked for on first deploy).
+      - key: PUBLIC_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: VITE_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SLACK_CLIENT_ID
+        sync: false
+      - key: SLACK_CLIENT_SECRET
+        sync: false

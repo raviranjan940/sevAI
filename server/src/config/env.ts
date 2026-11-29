@@ -48,6 +48,8 @@ export const env = {
   google: { clientId: opt('GOOGLE_CLIENT_ID'), clientSecret: opt('GOOGLE_CLIENT_SECRET') },
   slack: { clientId: opt('SLACK_CLIENT_ID'), clientSecret: opt('SLACK_CLIENT_SECRET') },
   secret,
+  /** Postgres connection string (e.g. Neon). When set, data is stored there instead of DATA_FILE. */
+  databaseUrl: opt('DATABASE_URL'),
   dataFile: path.resolve(process.cwd(), process.env.DATA_FILE ?? './data/sevai.json'),
   dailyLiteLimit: Number(process.env.DAILY_LITE_LIMIT ?? 60),
   sessionDays: 30,

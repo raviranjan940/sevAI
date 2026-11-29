@@ -77,6 +77,18 @@ Slack only accepts **https** redirect URLs. Locally, run a tunnel such as `cloud
 
 When an app has several spaces (Work, Home), the model can pick one with the tool's `space` argument; otherwise sevAi uses the first live account, then sample data.
 
+## Deploy for free (Render + Neon)
+
+One free **Render** web service builds the client and runs the API, which also serves the web app, so everything is on one https address. Data goes to a free **Neon** Postgres database via `DATABASE_URL`, because Render's free disk is wiped on every restart.
+
+1. **Neon:** create a project at [neon.tech](https://neon.tech) and copy the connection string (`postgresql://…sslmode=require`).
+2. **Render:** New → Blueprint → pick this GitHub repo. `render.yaml` sets the build (`npm install --include=dev && npm run build`), the start (`npm start`), the health check and a generated `SEVAI_SECRET`.
+3. Fill in the env vars Render asks for: `DATABASE_URL`, `PUBLIC_URL` and `CLIENT_ORIGIN` (both your `https://<name>.onrender.com`), the Clerk keys (`VITE_CLERK_PUBLISHABLE_KEY` and `CLERK_PUBLISHABLE_KEY` are the same `pk_` key), and the Google and Slack keys.
+4. **Google:** add `https://<name>.onrender.com/api/oauth/google/callback` to the OAuth client's redirect URIs.
+5. **Slack:** use `https://<name>.onrender.com/api/oauth/slack/callback` as the redirect URL (no tunnel needed in production).
+
+Free-plan notes: the service sleeps after 15 minutes without visits and takes about a minute to wake. Clerk development keys work on onrender.com; Clerk production keys need a domain you own.
+
 ## Add sevAi to Claude Code
 
 Create a key under **Use in your AI tools**, then:
