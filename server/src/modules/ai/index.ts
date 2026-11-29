@@ -10,7 +10,8 @@ export const PROVIDERS: Record<ProviderId, { label: string; defaultModel: string
   sevai: { label: 'sevAi Lite (built in)', defaultModel: 'sevai-lite', needsKey: false },
   openai: { label: 'OpenAI', defaultModel: 'gpt-4.1-mini', needsKey: true, baseUrl: 'https://api.openai.com/v1' },
   anthropic: { label: 'Anthropic', defaultModel: 'claude-sonnet-5-5', needsKey: true },
-  gemini: { label: 'Google Gemini', defaultModel: 'gemini-2.5-flash', needsKey: true, baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' },
+  gemini: { label: 'Google Gemini', // Google's alias for its newest Flash model, so the default doesn't go stale.
+    defaultModel: 'gemini-flash-latest', needsKey: true, baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' },
   compatible: { label: 'OpenAI-compatible', defaultModel: 'llama-3.3-70b', needsKey: true },
 };
 
