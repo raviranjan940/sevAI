@@ -3,6 +3,7 @@ import { db } from '../../db/store.js';
 import type { AiSettings, Message, ToolCallRecord, User } from '../../db/types.js';
 import { newId } from '../../lib/crypto.js';
 import { HttpError } from '../../lib/http.js';
+import { hostedModel } from '../ai/catalog.js';
 import { providerFor, settingsFor, usesHosted, usesLite } from '../ai/index.js';
 import type { Turn } from '../ai/types.js';
 import { callTool, toolsFor } from '../tools/registry.js';
@@ -102,9 +103,12 @@ export async function* reply(
   checkAllowance(user.id, settings);
 
   // Images go to the model as pictures; other files as text (or just their name).
-  const images = (input.attachments ?? []).filter((a) => a.dataUrl?.startsWith('data:image/')).map((a) => a.dataUrl!);
+  // A built-in Groq model that can't see pictures just hears that one was attached.
+  const canSee = !usesHosted(settings) || Boolean(hostedModel(settings.model)?.images);
+  const images = canSee ? (input.attachments ?? []).filter((a) => a.dataUrl?.startsWith('data:image/')).map((a) => a.dataUrl!) : [];
   const attachText = (input.attachments ?? [])
-    .filter((a) => !a.dataUrl)
+    .filter((a) => !a.dataUrl || !canSee)
+    .map((a) => (a.dataUrl ? { ...a, type: `${a.type}; this model can't see images, so pick a vision model to have it read the picture` } : a))
     .map((a) => (a.text ? `\n\n[Attached ${a.name}]\n${a.text.slice(0, 20_000)}` : `\n\n[Attached ${a.name} (${a.type})]`))
     .join('');
 

@@ -21,7 +21,7 @@ services:
         value: "60"
       - key: DAILY_TOKEN_LIMIT
         value: "200000"
-      - key: SEVAI_OPENAI_API_KEY
+      - key: GROQ_API_KEY
         sync: false
       # Fill these in on the Render dashboard (sync: false = asked for on first deploy).
       - key: PUBLIC_URL

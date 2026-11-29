@@ -9,7 +9,7 @@ import { openAiProvider } from './openai.js';
 import type { ModelProvider } from './types.js';
 
 export const PROVIDERS: Record<ProviderId, { label: string; defaultModel: string; needsKey: boolean; baseUrl?: string }> = {
-  sevai: { label: 'sevAi models', defaultModel: LITE_ID, needsKey: false },
+  sevai: { label: 'sevAi models (Groq)', defaultModel: LITE_ID, needsKey: false },
   openai: { label: 'OpenAI', defaultModel: 'gpt-4.1-mini', needsKey: true, baseUrl: 'https://api.openai.com/v1' },
   anthropic: { label: 'Anthropic', defaultModel: 'claude-sonnet-5-5', needsKey: true },
   // Google's alias for its newest Flash model, so the default doesn't go stale.

@@ -125,7 +125,7 @@ export default function SettingsPage() {
         {provider === 'sevai' && builtIn && (
           <div className="stack">
             <p className="muted small">
-              Models sevAi runs for you: no key needed, with a daily allowance of {builtIn.dailyTokenLimit.toLocaleString()} tokens.
+              Groq models sevAi runs for you: no key needed, with a daily allowance of {builtIn.dailyTokenLimit.toLocaleString()} tokens. Names are Groq's exact model ids.
             </p>
             <div className="model-list" role="radiogroup" aria-label="sevAi model">
               {builtIn.models.map((m) => (
@@ -140,10 +140,10 @@ export default function SettingsPage() {
                 >
                   <span className="model-radio" aria-hidden />
                   <span className="model-name">
-                    <strong>{m.label}</strong>
-                    <small className="muted">
-                      <code>{m.id}</code> · {m.blurb}
-                    </small>
+                    <strong>
+                      <code className="model-id">{m.id}</code>
+                    </strong>
+                    <small className="muted">Groq · {m.blurb}</small>
                   </span>
                   <span className="model-badges">
                     <span className={`badge ${m.available ? 'badge-teal' : ''}`}>{m.available ? 'Available' : 'Not set up'}</span>
@@ -175,7 +175,7 @@ export default function SettingsPage() {
             </div>
             {!builtIn.ready && (
               <p className="muted small">
-                The hosted models switch on when the server has <code>SEVAI_OPENAI_API_KEY</code> set. Until then sevAi Lite answers.
+                The Groq models switch on when the server has <code>GROQ_API_KEY</code> set. Until then sevAi Lite answers.
               </p>
             )}
             {usage && usage.unit === 'tokens' && (
