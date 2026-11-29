@@ -9,7 +9,7 @@ import type { Conversation } from '@/lib/types';
 interface LayoutCtx {
   conversations: Conversation[];
   refreshConversations: () => Promise<void>;
-  usage: { used: number; limit: number } | null;
+  usage: { used: number; limit: number; unit: "tokens" | "messages" } | null;
 }
 
 export const useLayout = () => useOutletContext<LayoutCtx>();
@@ -94,12 +94,12 @@ export function AppLayout() {
         </div>
 
         {usage && (
-          <div className="usage" title="Messages on the built-in model today">
+          <div className="usage" title="Free use of sevAi's models today">
             <div className="usage-bar">
               <span style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} />
             </div>
             <small className="muted">
-              {usage.used}/{usage.limit} free messages today
+              {usage.unit === "tokens" ? `${fmt(usage.used)} / ${fmt(usage.limit)} free tokens today` : `${usage.used}/${usage.limit} free messages today`}
             </small>
           </div>
         )}
@@ -132,4 +132,9 @@ export function AppLayout() {
       </main>
     </div>
   );
+}
+
+/** 12345 -> "12.3k". */
+function fmt(n: number) {
+  return n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}k` : String(n);
 }

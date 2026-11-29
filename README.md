@@ -36,7 +36,7 @@ In production the Express server also serves the built web app from `client/dist
 | Apps | Mail, Calendar, Drive, Docs, Tasks, Team chat. Several accounts per app, each in a named **space** (Work, Home…). |
 | Approvals | Sends, invites and deletes become an Approve card in chat and on the Approvals page, from chat or MCP alike. |
 | AI tools (MCP) | `POST /mcp`, JSON-RPC over Streamable HTTP: `initialize`, `tools/list`, `tools/call`. One API key covers every space. Keys are stored hashed and shown once. |
-| Models | Built-in **sevAi Lite** (no key, daily limit) or your own OpenAI, Anthropic, Gemini or OpenAI-compatible key, encrypted with AES-256-GCM. |
+| Models | **sevAi models** (GPT-4.1 mini, GPT-5.4 mini, GPT-5.5) run on the server's own key (`SEVAI_OPENAI_API_KEY`) with a daily token allowance per user; **sevAi Lite** works offline with no key; or bring your own OpenAI, Anthropic, Gemini or OpenAI-compatible key, encrypted with AES-256-GCM. Images can be attached for models that read them. |
 | Memory & skills | Facts sevAi keeps ("Remember that…"), plus playbooks you write and toggle. Both go into every chat. |
 | Web search | Optional, via DuckDuckGo instant answers. |
 | Look | Light and dark themes, responsive from phones to wide screens, reduced-motion aware. |

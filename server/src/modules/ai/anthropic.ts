@@ -11,7 +11,13 @@ export function anthropicProvider(opts: { apiKey: string; model: string }): Mode
         else messages.push({ role, content: [block] });
       };
       for (const t of req.turns) {
-        if (t.role === 'user') push('user', { type: 'text', text: t.content });
+        if (t.role === 'user') {
+          for (const url of t.images ?? []) {
+            const m = url.match(/^data:(image\/[\w.+-]+);base64,(.+)$/);
+            if (m) push('user', { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
+          }
+          push('user', { type: 'text', text: t.content });
+        }
         else if (t.role === 'assistant') {
           if (t.content) push('assistant', { type: 'text', text: t.content });
           for (const c of t.toolCalls ?? []) push('assistant', { type: 'tool_use', id: c.id, name: c.name, input: c.args });
@@ -30,8 +36,12 @@ export function anthropicProvider(opts: { apiKey: string; model: string }): Mode
         }),
       });
       if (!res.ok) throw await providerError(res);
-      const data = (await res.json()) as { content: ({ type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> })[] };
+      const data = (await res.json()) as {
+        content: ({ type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> })[];
+        usage?: { input_tokens?: number; output_tokens?: number };
+      };
       return {
+        usage: data.usage ? { input: data.usage.input_tokens ?? 0, output: data.usage.output_tokens ?? 0 } : undefined,
         text: data.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n'),
         toolCalls: data.content
           .filter((b) => b.type === 'tool_use')

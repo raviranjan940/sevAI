@@ -7,7 +7,13 @@ export function openAiProvider(opts: { apiKey: string; model: string; baseUrl: s
     async complete(req: CompletionRequest): Promise<ModelReply> {
       const messages: unknown[] = [{ role: 'system', content: req.system }];
       for (const t of req.turns) {
-        if (t.role === 'user') messages.push({ role: 'user', content: t.content });
+        if (t.role === 'user')
+          messages.push({
+            role: 'user',
+            content: t.images?.length
+              ? [{ type: 'text', text: t.content }, ...t.images.map((url) => ({ type: 'image_url', image_url: { url } }))]
+              : t.content,
+          });
         else if (t.role === 'assistant')
           messages.push({
             role: 'assistant',
@@ -31,9 +37,11 @@ export function openAiProvider(opts: { apiKey: string; model: string; baseUrl: s
       if (!res.ok) throw await providerError(res);
       const data = (await res.json()) as {
         choices: { message: { content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const msg = data.choices[0]?.message;
       return {
+        usage: data.usage ? { input: data.usage.prompt_tokens ?? 0, output: data.usage.completion_tokens ?? 0 } : undefined,
         text: msg?.content ?? '',
         toolCalls: (msg?.tool_calls ?? []).map((c) => ({ id: c.id, name: c.function.name, args: safeJson(c.function.arguments) })),
       };

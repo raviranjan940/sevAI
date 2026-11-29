@@ -5,7 +5,10 @@ import type { AppId, ProviderId } from '../../db/types.js';
 import { encrypt, hashToken, mask, newId, randomToken } from '../../lib/crypto.js';
 import { HttpError, parse, route } from '../../lib/http.js';
 import { requireUser } from '../../middleware/auth.js';
+import { env } from '../../config/env.js';
+import { defaultBuiltIn, hostedModels, hostedReady, isHostedModel, LITE_ID } from '../ai/catalog.js';
 import { PROVIDERS, settingsFor } from '../ai/index.js';
+import { usageToday } from '../chat/chat.service.js';
 import { revoke } from '../integrations/tokens.js';
 import { allTools, decideApproval } from '../tools/registry.js';
 import { seedWorkspace } from '../workspace/seed.js';
@@ -172,7 +175,12 @@ const publicSettings = (userId: string) => {
 };
 
 accountRouter.get('/settings', (req, res) => {
-  res.json({ settings: publicSettings(req.user!.id), providers: PROVIDERS });
+  res.json({
+    settings: publicSettings(req.user!.id),
+    providers: PROVIDERS,
+    builtIn: { ready: hostedReady(), models: hostedModels(), liteId: LITE_ID, dailyTokenLimit: env.hosted.dailyTokenLimit },
+    usage: usageToday(req.user!.id),
+  });
 });
 
 accountRouter.put(
@@ -195,7 +203,12 @@ accountRouter.put(
       s.keyPreview = undefined;
     }
     s.provider = provider;
-    s.model = body.model || PROVIDERS[provider].defaultModel;
+    if (provider === 'sevai') {
+      const model = body.model || defaultBuiltIn();
+      if (model !== LITE_ID && !isHostedModel(model)) throw new HttpError(400, `sevAi doesn't offer the model "${model}".`, 'unknown_model');
+      if (model !== LITE_ID && !hostedReady()) throw new HttpError(400, "sevAi's hosted models aren't switched on for this server yet.", 'hosted_off');
+      s.model = model;
+    } else s.model = body.model || PROVIDERS[provider].defaultModel;
     s.baseUrl = body.baseUrl || undefined;
     if (body.webSearch !== undefined) s.webSearch = body.webSearch;
     if (body.apiKey) {

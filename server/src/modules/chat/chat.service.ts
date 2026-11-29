@@ -1,9 +1,9 @@
 import { env } from '../../config/env.js';
 import { db } from '../../db/store.js';
-import type { Message, ToolCallRecord, User } from '../../db/types.js';
+import type { AiSettings, Message, ToolCallRecord, User } from '../../db/types.js';
 import { newId } from '../../lib/crypto.js';
 import { HttpError } from '../../lib/http.js';
-import { providerFor, settingsFor, usesLite } from '../ai/index.js';
+import { providerFor, settingsFor, usesHosted, usesLite } from '../ai/index.js';
 import type { Turn } from '../ai/types.js';
 import { callTool, toolsFor } from '../tools/registry.js';
 
@@ -54,35 +54,57 @@ function historyTurns(conversationId: string): Turn[] {
   return turns;
 }
 
-function bumpUsage(userId: string) {
+function usageRow(userId: string) {
   const day = new Date().toISOString().slice(0, 10);
   let u = db.data.usage.find((x) => x.userId === userId && x.day === day);
   if (!u) {
-    u = { userId, day, liteMessages: 0 };
+    u = { userId, day, liteMessages: 0, hostedTokens: 0 };
     db.data.usage.push(u);
   }
-  if (u.liteMessages >= env.dailyLiteLimit) {
-    throw new HttpError(429, `You've used today's ${env.dailyLiteLimit} messages on sevAi Lite. Add your own AI key in Settings to keep going.`, 'daily_limit');
+  return u;
+}
+
+/** Check the daily allowance before a reply: tokens on hosted models, messages on Lite. */
+function checkAllowance(userId: string, settings: AiSettings) {
+  const u = usageRow(userId);
+  if (usesHosted(settings)) {
+    if ((u.hostedTokens ?? 0) >= env.hosted.dailyTokenLimit) {
+      throw new HttpError(
+        429,
+        `You've used today's ${env.hosted.dailyTokenLimit.toLocaleString('en-US')} tokens on sevAi's models. It resets at midnight UTC, or add your own AI key in Settings to keep going.`,
+        'daily_limit',
+      );
+    }
+  } else if (usesLite(settings)) {
+    if (u.liteMessages >= env.dailyLiteLimit) {
+      throw new HttpError(429, `You've used today's ${env.dailyLiteLimit} messages on sevAi Lite. Add your own AI key in Settings to keep going.`, 'daily_limit');
+    }
+    u.liteMessages += 1;
   }
-  u.liteMessages += 1;
 }
 
 export function usageToday(userId: string) {
-  const day = new Date().toISOString().slice(0, 10);
-  return { used: db.data.usage.find((x) => x.userId === userId && x.day === day)?.liteMessages ?? 0, limit: env.dailyLiteLimit };
+  const s = settingsFor(userId);
+  const u = usageRow(userId);
+  if (usesHosted(s)) return { used: u.hostedTokens ?? 0, limit: env.hosted.dailyTokenLimit, unit: 'tokens' as const };
+  if (usesLite(s)) return { used: u.liteMessages, limit: env.dailyLiteLimit, unit: 'messages' as const };
+  return null;
 }
 
 /** Run one assistant reply: the model may call tools several times before it answers. */
 export async function* reply(
   user: User,
   conversationId: string,
-  input: { content: string; attachments?: { name: string; type: string; size: number; text?: string }[] },
+  input: { content: string; attachments?: { name: string; type: string; size: number; text?: string; dataUrl?: string }[] },
 ): AsyncGenerator<ChatEvent> {
   const convo = conversationFor(user, conversationId);
   const settings = settingsFor(user.id);
-  if (usesLite(settings)) bumpUsage(user.id);
+  checkAllowance(user.id, settings);
 
+  // Images go to the model as pictures; other files as text (or just their name).
+  const images = (input.attachments ?? []).filter((a) => a.dataUrl?.startsWith('data:image/')).map((a) => a.dataUrl!);
   const attachText = (input.attachments ?? [])
+    .filter((a) => !a.dataUrl)
     .map((a) => (a.text ? `\n\n[Attached ${a.name}]\n${a.text.slice(0, 20_000)}` : `\n\n[Attached ${a.name} (${a.type})]`))
     .join('');
 
@@ -99,9 +121,10 @@ export async function* reply(
 
   const assistant: Message = { id: newId('msg'), conversationId, role: 'assistant', content: '', toolCalls: [], createdAt: new Date().toISOString() };
   const turns = historyTurns(conversationId);
-  if (attachText) {
-    const last = turns[turns.length - 1];
-    if (last?.role === 'user') last.content += attachText;
+  const last = turns[turns.length - 1];
+  if (last?.role === 'user') {
+    if (attachText) last.content += attachText;
+    if (images.length) last.images = images;
   }
 
   const tools = toolsFor(user, { webSearch: settings.webSearch });
@@ -111,6 +134,10 @@ export async function* reply(
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
       const out = await provider.complete({ system, turns, tools: tools.map(({ name, description, parameters }) => ({ name, description, parameters })) });
+      if (out.usage && usesHosted(settings)) {
+        const u = usageRow(user.id);
+        u.hostedTokens = (u.hostedTokens ?? 0) + out.usage.input + out.usage.output;
+      }
       if (!out.toolCalls.length) {
         assistant.content = out.text;
         break;

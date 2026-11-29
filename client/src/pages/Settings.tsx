@@ -4,6 +4,27 @@ import { useApp } from '@/context/AppContext';
 import { api, ApiError } from '@/lib/api';
 import type { AiSettings, ProviderId, ProviderInfo, User } from '@/lib/types';
 
+interface HostedModel {
+  id: string;
+  label: string;
+  context: string;
+  tools: boolean;
+  images: boolean;
+  blurb: string;
+  available: boolean;
+}
+interface BuiltIn {
+  ready: boolean;
+  models: HostedModel[];
+  liteId: string;
+  dailyTokenLimit: number;
+}
+interface Usage {
+  used: number;
+  limit: number;
+  unit: 'tokens' | 'messages';
+}
+
 export default function SettingsPage() {
   const { user, setUser, toast, theme, toggleTheme } = useApp();
   const [settings, setSettings] = useState<AiSettings | null>(null);
@@ -16,10 +37,15 @@ export default function SettingsPage() {
   const [name, setName] = useState(user?.name ?? '');
   const [busy, setBusy] = useState(false);
 
+  const [builtIn, setBuiltIn] = useState<BuiltIn | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
+
   useEffect(() => {
-    api.get<{ settings: AiSettings; providers: Record<ProviderId, ProviderInfo> }>('/api/settings').then((r) => {
+    api.get<{ settings: AiSettings; providers: Record<ProviderId, ProviderInfo>; builtIn: BuiltIn; usage: Usage | null }>('/api/settings').then((r) => {
       setSettings(r.settings);
       setProviders(r.providers);
+      setBuiltIn(r.builtIn);
+      setUsage(r.usage);
       setProvider(r.settings.provider);
       setModel(r.settings.model);
       setBaseUrl(r.settings.baseUrl ?? '');
@@ -67,11 +93,12 @@ export default function SettingsPage() {
               className={`provider${provider === id ? ' is-on' : ''}`}
               onClick={() => {
                 setProvider(id);
-                setModel(settings.provider === id ? settings.model : providers[id].defaultModel);
+                const firstHosted = builtIn?.models.find((m) => m.available)?.id;
+                setModel(settings.provider === id ? settings.model : id === 'sevai' ? firstHosted ?? builtIn?.liteId ?? 'sevai-lite' : providers[id].defaultModel);
               }}
             >
               <strong>{providers[id].label}</strong>
-              <small className="muted">{id === 'sevai' ? 'Free daily messages, no key' : 'Bring your own key'}</small>
+              <small className="muted">{id === 'sevai' ? 'Free every day, no key' : 'Bring your own key'}</small>
             </button>
           ))}
         </div>
@@ -95,10 +122,73 @@ export default function SettingsPage() {
           </>
         )}
 
-        {provider === 'sevai' && (
-          <p className="muted small">
-            sevAi Lite understands short, direct asks and drives every tool. Add your own key for open-ended conversation.
-          </p>
+        {provider === 'sevai' && builtIn && (
+          <div className="stack">
+            <p className="muted small">
+              Models sevAi runs for you: no key needed, with a daily allowance of {builtIn.dailyTokenLimit.toLocaleString()} tokens.
+            </p>
+            <div className="model-list" role="radiogroup" aria-label="sevAi model">
+              {builtIn.models.map((m) => (
+                <button
+                  type="button"
+                  key={m.id}
+                  role="radio"
+                  aria-checked={model === m.id}
+                  disabled={!m.available}
+                  className={`model-row${model === m.id ? ' is-on' : ''}`}
+                  onClick={() => setModel(m.id)}
+                >
+                  <span className="model-radio" aria-hidden />
+                  <span className="model-name">
+                    <strong>{m.label}</strong>
+                    <small className="muted">
+                      <code>{m.id}</code> · {m.blurb}
+                    </small>
+                  </span>
+                  <span className="model-badges">
+                    <span className={`badge ${m.available ? 'badge-teal' : ''}`}>{m.available ? 'Available' : 'Not set up'}</span>
+                    {m.tools && <span className="badge">Tools</span>}
+                    {m.images && <span className="badge">Images</span>}
+                    <span className="badge">{m.context} context</span>
+                  </span>
+                </button>
+              ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={model === builtIn.liteId}
+                className={`model-row${model === builtIn.liteId ? ' is-on' : ''}`}
+                onClick={() => setModel(builtIn.liteId)}
+              >
+                <span className="model-radio" aria-hidden />
+                <span className="model-name">
+                  <strong>sevAi Lite</strong>
+                  <small className="muted">
+                    <code>{builtIn.liteId}</code> · Offline and instant. Understands short, direct asks.
+                  </small>
+                </span>
+                <span className="model-badges">
+                  <span className="badge badge-teal">Available</span>
+                  <span className="badge">Tools</span>
+                </span>
+              </button>
+            </div>
+            {!builtIn.ready && (
+              <p className="muted small">
+                The hosted models switch on when the server has <code>SEVAI_OPENAI_API_KEY</code> set. Until then sevAi Lite answers.
+              </p>
+            )}
+            {usage && usage.unit === 'tokens' && (
+              <div className="usage" style={{ padding: 0 }}>
+                <div className="usage-bar">
+                  <span style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} />
+                </div>
+                <small className="muted">
+                  {usage.used.toLocaleString()} of {usage.limit.toLocaleString()} tokens used today
+                </small>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="row">

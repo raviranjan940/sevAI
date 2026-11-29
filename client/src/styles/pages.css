@@ -936,6 +936,13 @@
   border: 1.5px solid var(--border);
   font-size: 13px;
 }
+.attach-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+  margin-left: -4px;
+}
 .attach-pill button {
   border: none;
   background: none;
@@ -1174,6 +1181,61 @@
 }
 .provider:hover {
   transform: translateY(-1px);
+}
+.model-list {
+  display: grid;
+  gap: 8px;
+}
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  flex-wrap: wrap;
+  transition: border-color 0.2s, background 0.2s;
+}
+.model-row:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+.model-row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.model-row.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.model-radio {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  transition: border 0.2s var(--ease-spring);
+}
+.model-row.is-on .model-radio {
+  border: 5px solid var(--primary);
+}
+.model-name {
+  display: grid;
+  flex: 1;
+  min-width: 200px;
+  gap: 2px;
+}
+.model-name strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+.model-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 .provider.is-on {
   border-color: var(--primary);

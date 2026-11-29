@@ -122,6 +122,8 @@ export interface Usage {
   userId: string;
   day: string;
   liteMessages: number;
+  /** Tokens used today on sevAi's hosted models. */
+  hostedTokens?: number;
 }
 
 /** Sample data behind demo connections, kept per user so actions stick. */

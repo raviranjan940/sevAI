@@ -55,6 +55,14 @@ export const env = {
   google: { clientId: opt('GOOGLE_CLIENT_ID'), clientSecret: opt('GOOGLE_CLIENT_SECRET') },
   slack: { clientId: opt('SLACK_CLIENT_ID'), clientSecret: opt('SLACK_CLIENT_SECRET') },
   secret,
+  /** sevAi's own models: the operator's OpenAI key serves every user, within a daily token limit. */
+  hosted: {
+    apiKey: opt('SEVAI_OPENAI_API_KEY'),
+    baseUrl: (opt('SEVAI_OPENAI_BASE_URL') ?? 'https://api.openai.com/v1').replace(/\/$/, ''),
+    /** Optional comma list to limit which catalog models are offered, e.g. "gpt-4.1-mini,gpt-5.5". */
+    models: opt('SEVAI_MODELS')?.split(',').map((m) => m.trim()).filter(Boolean),
+    dailyTokenLimit: Number(process.env.DAILY_TOKEN_LIMIT ?? 200_000),
+  },
   /** Postgres connection string (e.g. Neon). When set, data is stored there instead of DATA_FILE. */
   databaseUrl: opt('DATABASE_URL'),
   dataFile: path.resolve(process.cwd(), process.env.DATA_FILE ?? './data/sevai.json'),

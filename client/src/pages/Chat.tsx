@@ -21,6 +21,29 @@ interface Attachment {
   type: string;
   size: number;
   text?: string;
+  /** Images, shrunk in the browser so they upload fast. */
+  dataUrl?: string;
+}
+
+/** Shrink an image to at most 1600px on its long side, as JPEG (PNG keeps transparency). */
+async function imageToDataUrl(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return file.type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 const toolLabel: Record<string, string> = {
@@ -238,6 +261,18 @@ export default function ChatPage() {
     if (!list) return;
     const picked: Attachment[] = [];
     for (const f of Array.from(list).slice(0, 5)) {
+      if (/^image\/(png|jpe?g|webp|gif)$/.test(f.type)) {
+        if (f.size > 20_000_000) {
+          toast(`${f.name} is over 20 MB.`, true);
+          continue;
+        }
+        try {
+          picked.push({ name: f.name, type: f.type, size: f.size, dataUrl: await imageToDataUrl(f) });
+        } catch {
+          toast(`Couldn't read the image ${f.name}.`, true);
+        }
+        continue;
+      }
       if (f.size > 5_000_000) {
         toast(`${f.name} is over 5 MB.`, true);
         continue;
@@ -340,7 +375,7 @@ export default function ChatPage() {
           <div className="attach-row">
             {attachments.map((a, i) => (
               <span key={i} className="attach-pill">
-                <Icon name="clip" size={14} /> {a.name}
+                {a.dataUrl ? <img src={a.dataUrl} alt="" className="attach-thumb" /> : <Icon name="clip" size={14} />} {a.name}
                 <button type="button" aria-label={`Remove ${a.name}`} onClick={() => setAttachments((list) => list.filter((_, j) => j !== i))}>
                   <Icon name="close" size={13} />
                 </button>

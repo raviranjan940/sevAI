@@ -55,7 +55,20 @@ chatRouter.delete(
 const sendSchema = z.object({
   content: z.string().trim().min(1).max(8000),
   attachments: z
-    .array(z.object({ name: z.string().max(200), type: z.string().max(100), size: z.number().max(5_000_000), text: z.string().max(60_000).optional() }))
+    .array(
+      z.object({
+        name: z.string().max(200),
+        type: z.string().max(100),
+        size: z.number().max(20_000_000),
+        text: z.string().max(60_000).optional(),
+        // Images arrive already resized by the browser, as data URLs.
+        dataUrl: z
+          .string()
+          .max(3_000_000)
+          .regex(/^data:image\/[\w.+-]+;base64,/)
+          .optional(),
+      }),
+    )
     .max(5)
     .optional(),
 });
