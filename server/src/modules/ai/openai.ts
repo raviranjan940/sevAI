@@ -1,4 +1,4 @@
-import { HttpError } from '../../lib/http.js';
+import { providerError, providerFetch } from './retry.js';
 import type { CompletionRequest, ModelProvider, ModelReply } from './types.js';
 
 /** Works for OpenAI, Gemini's OpenAI-compatible endpoint, and any OpenAI-compatible server. */
@@ -19,7 +19,7 @@ export function openAiProvider(opts: { apiKey: string; model: string; baseUrl: s
         else messages.push({ role: 'tool', tool_call_id: t.id, content: t.content });
       }
 
-      const res = await fetch(`${opts.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+      const res = await providerFetch(`${opts.baseUrl.replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
         body: JSON.stringify({
@@ -27,12 +27,8 @@ export function openAiProvider(opts: { apiKey: string; model: string; baseUrl: s
           messages,
           tools: req.tools.length ? req.tools.map((t) => ({ type: 'function', function: t })) : undefined,
         }),
-        signal: AbortSignal.timeout(60_000),
       });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '');
-        throw new HttpError(502, `The model provider answered ${res.status}. ${detail.slice(0, 200)}`, 'provider_error');
-      }
+      if (!res.ok) throw await providerError(res);
       const data = (await res.json()) as {
         choices: { message: { content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[];
       };

@@ -1,4 +1,4 @@
-import { HttpError } from '../../lib/http.js';
+import { providerError, providerFetch } from './retry.js';
 import type { CompletionRequest, ModelProvider, ModelReply } from './types.js';
 
 export function anthropicProvider(opts: { apiKey: string; model: string }): ModelProvider {
@@ -18,7 +18,7 @@ export function anthropicProvider(opts: { apiKey: string; model: string }): Mode
         } else push('user', { type: 'tool_result', tool_use_id: t.id, content: t.content });
       }
 
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await providerFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': opts.apiKey, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
@@ -28,12 +28,8 @@ export function anthropicProvider(opts: { apiKey: string; model: string }): Mode
           messages,
           tools: req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })),
         }),
-        signal: AbortSignal.timeout(60_000),
       });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '');
-        throw new HttpError(502, `The model provider answered ${res.status}. ${detail.slice(0, 200)}`, 'provider_error');
-      }
+      if (!res.ok) throw await providerError(res);
       const data = (await res.json()) as { content: ({ type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> })[] };
       return {
         text: data.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('\n'),
