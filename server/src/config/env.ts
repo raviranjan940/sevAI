@@ -25,7 +25,14 @@ if (isProd && secret.length < 32) {
 }
 
 const clientOrigin = process.env.CLIENT_ORIGIN ?? 'http://localhost:5273';
-const opt = (key: string) => (process.env[key]?.trim() ? process.env[key]!.trim() : undefined);
+/** An optional setting, forgiving of stray spaces, quotes or a pasted "NAME=" prefix. */
+const opt = (key: string) => {
+  let v = process.env[key]?.trim();
+  if (!v) return undefined;
+  if (v.startsWith(`${key}=`)) v = v.slice(key.length + 1).trim();
+  v = v.replace(/^["']|["']$/g, '').trim();
+  return v || undefined;
+};
 
 export const env = {
   isProd,

@@ -6,9 +6,31 @@ import type { User } from '../../db/types.js';
 import { newId } from '../../lib/crypto.js';
 import { seedWorkspace } from '../workspace/seed.js';
 
-export const clerkEnabled = () => Boolean(env.clerk.secretKey && env.clerk.publishableKey);
+const PK = /^pk_(test|live)_[A-Za-z0-9+/=_-]+$/;
+const SK = /^sk_(test|live)_[A-Za-z0-9+/=_-]+$/;
 
-/** Reads Clerk's session token (Authorization: Bearer … or the __session cookie). */
+/** Problems with the Clerk keys, in words a person can act on. Empty when they look right. */
+export function clerkKeyProblems(): string[] {
+  const { publishableKey: pk, secretKey: sk } = env.clerk;
+  if (!pk && !sk) return [];
+  const out: string[] = [];
+  if (!pk) out.push('CLERK_PUBLISHABLE_KEY is empty.');
+  else if (pk.startsWith('sk_')) out.push('CLERK_PUBLISHABLE_KEY holds the secret key (sk_...). It needs the publishable key (pk_...).');
+  else if (!PK.test(pk)) out.push(`CLERK_PUBLISHABLE_KEY should start with pk_test_ or pk_live_ (it starts with "${pk.slice(0, 8)}...").`);
+  if (!sk) out.push('CLERK_SECRET_KEY is empty.');
+  else if (sk.startsWith('pk_')) out.push('CLERK_SECRET_KEY holds the publishable key (pk_...). It needs the secret key (sk_...).');
+  else if (!SK.test(sk)) out.push('CLERK_SECRET_KEY should start with sk_test_ or sk_live_.');
+  return out;
+}
+
+const problems = clerkKeyProblems();
+if (problems.length) {
+  console.error(`[sevai] Clerk login is OFF because its keys look wrong:\n  - ${problems.join('\n  - ')}`);
+}
+
+export const clerkEnabled = () => Boolean(env.clerk.secretKey && env.clerk.publishableKey) && problems.length === 0;
+
+/** Reads Clerk's session token (Authorization: Bearer ... or the __session cookie). */
 export const clerkAuth = () => clerkMiddleware({ secretKey: env.clerk.secretKey, publishableKey: env.clerk.publishableKey });
 
 const linking = new Map<string, Promise<User | null>>();

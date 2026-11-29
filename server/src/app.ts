@@ -7,7 +7,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './lib/http.js';
 import { accountRouter } from './modules/account/account.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
-import { clerkAuth, clerkEnabled } from './modules/auth/clerk.js';
+import { clerkAuth, clerkEnabled, clerkKeyProblems } from './modules/auth/clerk.js';
 import { chatRouter } from './modules/chat/chat.routes.js';
 import { oauthRouter } from './modules/integrations/oauth.routes.js';
 import { mcpRouter } from './modules/mcp/mcp.routes.js';
@@ -28,10 +28,12 @@ export function createApp() {
   if (clerkEnabled()) {
     const clerk = clerkAuth();
     // Provider callbacks carry their own `state`, may arrive through a tunnel host, and need no Clerk session.
-    app.use('/api', (req, res, next) => (/^\/oauth\/[a-z]+\/callback/.test(req.path) ? next() : clerk(req, res, next)));
+    app.use('/api', (req, res, next) => (/^\/(health$|auth\/config$|oauth\/[a-z]+\/callback)/.test(req.path) ? next() : clerk(req, res, next)));
   }
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true, name: 'sevai', time: new Date().toISOString() }));
+  app.get('/api/health', (_req, res) =>
+    res.json({ ok: true, name: 'sevai', time: new Date().toISOString(), login: clerkEnabled() ? 'clerk' : 'code', setupProblems: clerkKeyProblems() }),
+  );
   // Tells the web app which login to show.
   app.get('/api/auth/config', (_req, res) => res.json({ mode: clerkEnabled() ? 'clerk' : 'code' }));
   app.use('/api/auth', authRouter);
