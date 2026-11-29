@@ -35,7 +35,10 @@ export function createApp() {
     res.json({ ok: true, name: 'sevai', time: new Date().toISOString(), login: clerkEnabled() ? 'clerk' : 'code', setupProblems: clerkKeyProblems() }),
   );
   // Tells the web app which login to show.
-  app.get('/api/auth/config', (_req, res) => res.json({ mode: clerkEnabled() ? 'clerk' : 'code' }));
+  // The publishable key is public by design; sending it here keeps it out of the web build.
+  app.get('/api/auth/config', (_req, res) =>
+    res.json(clerkEnabled() ? { mode: 'clerk', publishableKey: env.clerk.publishableKey } : { mode: 'code' }),
+  );
   app.use('/api/auth', authRouter);
   app.use('/api/chat', chatRouter);
   app.use('/api/oauth', oauthRouter);

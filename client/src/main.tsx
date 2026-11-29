@@ -11,18 +11,23 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { AppProvider } from './context/AppContext';
-import { CLERK } from './lib/authMode';
+import { CLERK, loadAuthMode } from './lib/authMode';
 import { ClerkBridge, ClerkRoot } from './lib/clerk';
 
-const app = (
-  <AppProvider>
-    {CLERK && <ClerkBridge />}
-    <App />
-  </AppProvider>
-);
+async function boot() {
+  // Ask the server which login to use before the first render.
+  await loadAuthMode();
+  const app = (
+    <AppProvider>
+      {CLERK && <ClerkBridge />}
+      <App />
+    </AppProvider>
+  );
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>{CLERK ? <ClerkRoot>{app}</ClerkRoot> : app}</BrowserRouter>
+    </StrictMode>,
+  );
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>{CLERK ? <ClerkRoot>{app}</ClerkRoot> : app}</BrowserRouter>
-  </StrictMode>,
-);
+boot();
